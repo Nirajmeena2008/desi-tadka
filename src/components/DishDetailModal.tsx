@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Heart, Star, Clock, Minus, Plus, MessageCircle, Share2 } from 'lucide-react';
+import { X, Star, Clock, Minus, Plus, MessageCircle, Share2 } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { MENU_ITEMS } from '../data/menu';
 import { useStore } from '../context/StoreContext';
 import { DietaryIcon } from './DietaryIcon';
 
 export function DishDetailModal() {
-  const { activeDishId, setActiveDishId, favorites, toggleFavorite, addToCart, pushToast } = useStore();
+  const { activeDishId, setActiveDishId, addToCart, pushToast } = useStore();
   const item = MENU_ITEMS.find((m) => m.id === activeDishId) || null;
 
   const [variantIdx, setVariantIdx] = useState(0);
@@ -36,7 +36,6 @@ export function DishDetailModal() {
 
   if (!item) return null;
 
-  const isFav = favorites.includes(item.id);
   const variant = item.variants[variantIdx] || item.variants[0];
   const chosenAddOns = (item.addOns || []).filter((a) => selectedAddOns.includes(a.id));
   const addOnsTotal = chosenAddOns.reduce((s, a) => s + a.priceDelta, 0);
@@ -163,18 +162,6 @@ export function DishDetailModal() {
                 className="w-9 h-9 rounded-full flex items-center justify-center bg-white/92 backdrop-blur-xs cursor-pointer transition-transform active:scale-[0.92]"
               >
                 <Share2 className="w-4 h-4 stroke-[1.75]" style={{ color: '#122018' }} />
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleFavorite(item.id)}
-                aria-label={isFav ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`}
-                className="w-9 h-9 rounded-full flex items-center justify-center bg-white/92 backdrop-blur-xs cursor-pointer transition-transform active:scale-[0.92]"
-              >
-                <Heart
-                  className="w-4 h-4 stroke-[1.75]"
-                  fill={isFav ? '#A32920' : 'none'}
-                  style={{ color: isFav ? '#A32920' : '#122018' }}
-                />
               </button>
             </div>
             {badgeMeta && (

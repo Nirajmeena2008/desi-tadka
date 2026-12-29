@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   ClipboardList,
-  Heart,
   CalendarDays,
   TicketPercent,
   Phone,
@@ -22,7 +21,6 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { BRAND } from '../config/brand';
-import { MENU_ITEMS } from '../data/menu';
 import { useStore } from '../context/StoreContext';
 
 export function OverlaysAndToasts() {
@@ -35,8 +33,6 @@ export function OverlaysAndToasts() {
     setLightboxImage,
     orders,
     reservations,
-    favorites,
-    setActiveDishId,
     setActiveTrackingOrderId,
     setActivePage,
     applyCoupon,
@@ -90,7 +86,6 @@ export function OverlaysAndToasts() {
     setEditingProfile(false);
   };
 
-  const favItems = MENU_ITEMS.filter((m) => favorites.includes(m.id));
   const initials =
     profile.name
       .split(' ')
@@ -309,7 +304,7 @@ export function OverlaysAndToasts() {
 
                   {/* Quick Stats Strip */}
                   <div
-                    className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t text-center"
+                    className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t text-center"
                     style={{ borderColor: 'var(--border-divider)' }}
                   >
                     <div>
@@ -323,12 +318,6 @@ export function OverlaysAndToasts() {
                         {reservations.length}
                       </p>
                       <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Bookings</p>
-                    </div>
-                    <div>
-                      <p className="text-[16px] font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
-                        {favItems.length}
-                      </p>
-                      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Favorites</p>
                     </div>
                   </div>
                 </section>
@@ -520,33 +509,6 @@ export function OverlaysAndToasts() {
                   )}
                 </section>
 
-                {/* Favorite Dishes */}
-                <section>
-                  <h3 className="text-[13px] font-semibold flex items-center gap-1.5 mb-2.5" style={{ color: 'var(--text-primary)' }}>
-                    <Heart className="w-4 h-4 stroke-[1.75]" style={{ color: 'var(--brand-crimson, #A32920)' }} />
-                    Favorite dishes ({favItems.length})
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {favItems.map((fi) => (
-                      <button
-                        key={fi.id}
-                        type="button"
-                        onClick={() => {
-                          setProfileOpen(false);
-                          setActiveDishId(fi.id);
-                        }}
-                        className="px-3 py-1.5 rounded-full border text-[12px] font-semibold hover:opacity-80 cursor-pointer"
-                        style={{
-                          borderColor: 'var(--border-hairline)',
-                          backgroundColor: 'var(--surface-canvas)',
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        {fi.name}
-                      </button>
-                    ))}
-                  </div>
-                </section>
               </div>
             </motion.div>
           </div>

@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { SlidersHorizontal, ArrowUpDown, MessageCircle, Heart, Check } from 'lucide-react';
+import { SlidersHorizontal, ArrowUpDown, MessageCircle, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { MENU_CATEGORIES, MENU_ITEMS, type DietaryType } from '../data/menu';
 import { useStore } from '../context/StoreContext';
@@ -9,6 +9,9 @@ import { DishCard } from './DishCard';
 import { CategoryStrip } from './CategoryStrip';
 import { SmartSearchBar } from './SmartSearchBar';
 
+const INITIAL_VISIBLE_MOBILE = 4;
+const INITIAL_VISIBLE_DESKTOP = 8;
+
 export function MenuSection() {
   const {
     selectedCategory,
@@ -16,14 +19,18 @@ export function MenuSection() {
     dietaryFilter,
     setDietaryFilter,
     pureVegOnly,
-    favorites,
-    showFavoritesOnly,
-    setShowFavoritesOnly,
     searchQuery,
     setSearchQuery,
     priceSort,
     setPriceSort,
   } = useStore();
+
+  const [expanded, setExpanded] = useState(false);
+
+  // Reset collapsed state when switching categories so the page stays compact
+  useEffect(() => {
+    setExpanded(false);
+  }, [selectedCategory, dietaryFilter]);
 
   const { verifiedItems, pendingItems, fuzzyHint } = useMemo(() => {
     const q = searchQuery.trim();
@@ -39,7 +46,6 @@ export function MenuSection() {
     }
 
     const matches = pool.filter((item) => {
-      if (showFavoritesOnly && !favorites.includes(item.id)) return false;
       if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
       if (dietaryFilter !== 'all' && item.dietary !== dietaryFilter) return false;
       return true;
@@ -59,7 +65,30 @@ export function MenuSection() {
       pendingItems: matches.filter((m) => !m.priceVerified),
       fuzzyHint: hint,
     };
-  }, [selectedCategory, dietaryFilter, searchQuery, priceSort, showFavoritesOnly, favorites]);
+  }, [selectedCategory, dietaryFilter, searchQuery, priceSort]);
+
+  const isSearching = searchQuery.trim().length > 0;
+  const isAskOnlyCategory =
+    verifiedItems.length === 0 && pendingItems.length > 0;
+  const showAll = expanded || isSearching;
+
+  const visibleMobileVerified = showAll
+    ? verifiedItems
+    : verifiedItems.slice(0, INITIAL_VISIBLE_MOBILE);
+  const visibleDesktopVerified = showAll
+    ? verifiedItems
+    : verifiedItems.slice(0, INITIAL_VISIBLE_DESKTOP);
+
+  const showPendingBlock = showAll || isAskOnlyCategory;
+  const hiddenMobileCount =
+    Math.max(0, verifiedItems.length - visibleMobileVerified.length) +
+    (showPendingBlock ? 0 : pendingItems.length);
+  const hiddenDesktopCount =
+    Math.max(0, verifiedItems.length - visibleDesktopVerified.length) +
+    (showPendingBlock ? 0 : pendingItems.length);
+
+  const canToggleMobile = !isSearching && (verifiedItems.length > INITIAL_VISIBLE_MOBILE || pendingItems.length > 0) && !isAskOnlyCategory;
+  const canToggleDesktop = !isSearching && (verifiedItems.length > INITIAL_VISIBLE_DESKTOP || pendingItems.length > 0) && !isAskOnlyCategory;
 
   const activeCatMeta = MENU_CATEGORIES.find((c) => c.id === selectedCategory);
 
@@ -73,10 +102,10 @@ export function MenuSection() {
   return (
     <section
       id="menu-section"
-      className="max-w-[1320px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-11 scroll-mt-16"
+      className="max-w-[1320px] mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-9 scroll-mt-16"
     >
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-3.5">
         <div>
           <p
             className="text-[12px] font-medium flex items-center gap-2"
@@ -90,16 +119,14 @@ export function MenuSection() {
             Interactive digital menu
           </p>
           <h2
-            className="mt-0.5 font-display font-semibold text-[24px] sm:text-[32px] leading-tight"
+            className="mt-0.5 font-display font-semibold text-[24px] sm:text-[30px] leading-tight"
             style={{ color: 'var(--text-primary)' }}
           >
-            {showFavoritesOnly
-              ? 'Saved dishes'
-              : activeCatMeta?.id === 'all'
-                ? pureVegOnly
-                  ? 'Pure veg menu'
-                  : 'Full menu and order online'
-                : activeCatMeta?.label}
+            {activeCatMeta?.id === 'all'
+              ? pureVegOnly
+                ? 'Pure veg menu'
+                : 'Full menu and order online'
+              : activeCatMeta?.label}
           </h2>
         </div>
 
@@ -133,31 +160,28 @@ export function MenuSection() {
       </div>
 
       {/* Category Circles Strip */}
-      <div className="mb-3">
+      <div className="mb-2.5">
         <CategoryStrip />
       </div>
 
-      {/* Dietary Pills, Saved Favorites Filter & Count */}
+      {/* Dietary Pills & Count */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b"
+        className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-2.5 border-b"
         style={{ borderColor: 'var(--border-divider)' }}
       >
         <div
           className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5"
           role="group"
-          aria-label="Dietary and saved filters"
+          aria-label="Dietary filters"
         >
           <SlidersHorizontal className="w-3.5 h-3.5 mr-0.5 shrink-0 stroke-[1.75]" style={{ color: 'var(--text-muted)' }} />
           {dietaryOptions.map((opt) => {
-            const active = dietaryFilter === opt.id && !showFavoritesOnly;
+            const active = dietaryFilter === opt.id;
             return (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => {
-                  setDietaryFilter(opt.id);
-                  if (showFavoritesOnly) setShowFavoritesOnly(false);
-                }}
+                onClick={() => setDietaryFilter(opt.id)}
                 className="relative h-8 px-3 rounded-full border inline-flex items-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
                 style={{
                   borderColor: active ? 'var(--brand-primary)' : 'var(--border-hairline)',
@@ -175,37 +199,6 @@ export function MenuSection() {
               </button>
             );
           })}
-
-          <span
-            className="w-px h-4 mx-0.5 shrink-0"
-            style={{ backgroundColor: 'var(--border-divider)' }}
-            aria-hidden="true"
-          />
-
-          <button
-            type="button"
-            onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
-            aria-pressed={showFavoritesOnly}
-            className="h-8 px-3 rounded-full border inline-flex items-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
-            style={{
-              borderColor: showFavoritesOnly ? '#A32920' : 'var(--border-hairline)',
-              backgroundColor: showFavoritesOnly ? '#A32920' : 'var(--surface-card)',
-              color: showFavoritesOnly ? '#FFFFFF' : 'var(--text-secondary)',
-            }}
-          >
-            <Heart
-              className="w-3.5 h-3.5 stroke-[1.75]"
-              fill={showFavoritesOnly ? '#FFFFFF' : 'none'}
-              style={{ color: showFavoritesOnly ? '#FFFFFF' : 'var(--brand-crimson, #A32920)' }}
-            />
-            <span>Saved</span>
-            <span
-              className="tabular-nums text-[11px]"
-              style={{ color: showFavoritesOnly ? 'rgba(255,255,255,0.88)' : 'var(--text-muted)' }}
-            >
-              {favorites.length}
-            </span>
-          </button>
         </div>
 
         <div className="flex items-center gap-2 text-[12px] font-medium tabular-nums" style={{ color: 'var(--text-muted)' }}>
@@ -226,7 +219,7 @@ export function MenuSection() {
       {/* Compact Verified Dishes Grid / Rows */}
       <AnimatePresence mode="wait">
         <motion.div
-          key={`${selectedCategory}-${dietaryFilter}-${priceSort}-${showFavoritesOnly ? 'fav' : 'all'}-${searchQuery.length > 0 ? 'q' : 'n'}`}
+          key={`${selectedCategory}-${dietaryFilter}-${priceSort}-${isSearching ? 'q' : 'n'}`}
           initial={{ opacity: 0.55, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0.4 }}
@@ -235,27 +228,30 @@ export function MenuSection() {
           {verifiedItems.length > 0 && (
             <>
               <div className="sm:hidden flex flex-col gap-2">
-                {verifiedItems.map((item, idx) => (
+                {visibleMobileVerified.map((item, idx) => (
                   <DishCard key={item.id} item={item} index={idx} variant="mobile-row" />
                 ))}
               </div>
-              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                {verifiedItems.map((item, idx) => (
+              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {visibleDesktopVerified.map((item, idx) => (
                   <DishCard key={item.id} item={item} index={idx} variant="card" />
                 ))}
               </div>
             </>
           )}
 
-          {/* Confirmed Specialties */}
-          {pendingItems.length > 0 && (
-            <div
-              className={verifiedItems.length > 0 ? 'mt-9 pt-7 border-t' : ''}
+          {/* Confirmed Specialties (shown when expanded, searching, or viewing ask-only category) */}
+          {showPendingBlock && pendingItems.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className={verifiedItems.length > 0 ? 'mt-8 pt-6 border-t' : ''}
               style={{ borderColor: 'var(--border-divider)' }}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5">
                 <div>
-                  <h3 className="font-display font-semibold text-[20px] sm:text-[24px]" style={{ color: 'var(--text-primary)' }}>
+                  <h3 className="font-display font-semibold text-[20px] sm:text-[22px]" style={{ color: 'var(--text-primary)' }}>
                     Biryani, tandoor, curries and beverages
                   </h3>
                   <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
@@ -280,11 +276,64 @@ export function MenuSection() {
                   <DishCard key={item.id} item={item} index={idx} variant="mobile-row" />
                 ))}
               </div>
-              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {pendingItems.map((item, idx) => (
                   <DishCard key={item.id} item={item} index={idx} variant="card" />
                 ))}
               </div>
+            </motion.div>
+          )}
+
+          {/* Expand / Collapse "Show more dishes" Button */}
+          {(canToggleMobile || canToggleDesktop) && (
+            <div className="mt-5 flex justify-center">
+              {canToggleMobile && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((prev) => !prev)}
+                  aria-expanded={expanded}
+                  className="sm:hidden w-full h-11 px-5 rounded-full border inline-flex items-center justify-center gap-2 text-[13px] font-semibold cursor-pointer transition-colors active:scale-[0.98]"
+                  style={{
+                    backgroundColor: expanded ? 'var(--surface-card)' : 'var(--brand-primary-soft)',
+                    borderColor: expanded ? 'var(--border-hairline)' : 'var(--brand-primary)',
+                    color: 'var(--brand-primary-text)',
+                  }}
+                >
+                  {expanded ? (
+                    <>
+                      Show fewer dishes <ChevronUp className="w-4 h-4 stroke-[2]" />
+                    </>
+                  ) : (
+                    <>
+                      Show more dishes ({hiddenMobileCount} more) <ChevronDown className="w-4 h-4 stroke-[2]" />
+                    </>
+                  )}
+                </button>
+              )}
+
+              {canToggleDesktop && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((prev) => !prev)}
+                  aria-expanded={expanded}
+                  className="hidden sm:inline-flex h-11 px-7 rounded-full border items-center justify-center gap-2 text-[13px] font-semibold cursor-pointer transition-colors hover:opacity-90 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: expanded ? 'var(--surface-card)' : 'var(--brand-primary-soft)',
+                    borderColor: expanded ? 'var(--border-hairline)' : 'var(--brand-primary)',
+                    color: 'var(--brand-primary-text)',
+                  }}
+                >
+                  {expanded ? (
+                    <>
+                      Show fewer dishes <ChevronUp className="w-4 h-4 stroke-[2]" />
+                    </>
+                  ) : (
+                    <>
+                      Show more dishes ({hiddenDesktopCount} more) <ChevronDown className="w-4 h-4 stroke-[2]" />
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
 
@@ -297,12 +346,10 @@ export function MenuSection() {
               }}
             >
               <p className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {showFavoritesOnly ? 'No saved dishes in this filter' : 'No matching dishes found'}
+                No matching dishes found
               </p>
               <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-secondary)' }}>
-                {showFavoritesOnly
-                  ? 'Tap the heart on any dish to save it here, or switch back to the full menu.'
-                  : 'Try clearing your search or toggling the Pure veg switch.'}
+                Try clearing your search or toggling the Pure veg switch.
               </p>
               <button
                 type="button"
@@ -310,12 +357,11 @@ export function MenuSection() {
                   setSearchQuery('');
                   setSelectedCategory('all');
                   setDietaryFilter('all');
-                  setShowFavoritesOnly(false);
                 }}
                 className="mt-3 h-9 px-4 rounded-full text-[12px] font-medium cursor-pointer transition-opacity hover:opacity-90"
                 style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-primary)' }}
               >
-                {showFavoritesOnly ? 'Show all dishes' : 'Reset filters'}
+                Reset filters
               </button>
             </div>
           )}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, Plus, Minus, Star, MessageCircle } from 'lucide-react';
+import { Plus, Minus, Star, MessageCircle } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import type { MenuItem } from '../data/menu';
 import { useStore } from '../context/StoreContext';
@@ -51,8 +51,6 @@ function formatBadge(badge: NonNullable<MenuItem['badge']>) {
 
 export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
   const {
-    favorites,
-    toggleFavorite,
     addToCart,
     getItemQuantity,
     decrementItemDefault,
@@ -62,7 +60,6 @@ export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
 
-  const isFav = favorites.includes(item.id);
   const qtyInCart = getItemQuantity(item.id);
   const activeVariant = item.variants[selectedVariantIdx] || item.variants[0];
   const hasMultipleVariants = item.variants.length > 1;
@@ -104,7 +101,7 @@ export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true, amount: 0.08 }}
         transition={{ duration: 0.26, delay: Math.min(index, 4) * 0.025, ease: [0.22, 1, 0.36, 1] }}
-        className="flex gap-3 p-2.5 rounded-[14px] border transition-colors hover:bg-[var(--surface-elevated)]"
+        className="flex gap-2.5 p-2 rounded-[12px] border transition-colors hover:bg-[var(--surface-elevated)]"
         style={{
           backgroundColor: 'var(--surface-card)',
           borderColor: 'var(--border-card)',
@@ -112,7 +109,7 @@ export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
         }}
       >
         <div
-          className="relative w-[78px] h-[78px] rounded-[10px] overflow-hidden shrink-0"
+          className="relative w-[68px] h-[68px] rounded-[9px] overflow-hidden shrink-0"
           style={{ backgroundColor: 'var(--surface-subtle)' }}
         >
           <button
@@ -122,21 +119,6 @@ export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
             className="block w-full h-full cursor-pointer"
           >
             <img src={item.imageUrl} alt={item.name} loading="lazy" className="w-full h-full object-cover" />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleFavorite(item.id);
-            }}
-            aria-label={isFav ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`}
-            className="absolute top-1 right-1 w-6 h-6 rounded-full flex items-center justify-center bg-black/45 backdrop-blur-xs cursor-pointer transition-transform active:scale-[0.92]"
-          >
-            <Heart
-              className="w-3 h-3 stroke-[1.75]"
-              fill={isFav ? '#DF5A4B' : 'none'}
-              style={{ color: isFav ? '#DF5A4B' : '#FFFFFF' }}
-            />
           </button>
         </div>
 
@@ -284,7 +266,7 @@ export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
         >
           {/* Compact image frame */}
           <div
-            className="relative h-[132px] sm:h-[136px] w-full overflow-hidden shrink-0"
+            className="relative h-[116px] sm:h-[120px] w-full overflow-hidden shrink-0"
             style={{ backgroundColor: 'var(--surface-subtle)' }}
           >
             <button
@@ -318,22 +300,6 @@ export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleFavorite(item.id);
-              }}
-              aria-label={isFav ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`}
-              className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-sm cursor-pointer bg-white/92 transition-transform active:scale-[0.9]"
-            >
-              <Heart
-                className="w-3.5 h-3.5 stroke-[1.75]"
-                fill={isFav ? '#A32920' : 'none'}
-                style={{ color: isFav ? '#A32920' : '#3C4640' }}
-              />
-            </button>
-
             <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[8px] text-[10.5px] font-medium backdrop-blur-sm bg-black/60 text-white pointer-events-none tabular-nums">
               <Star className="w-2.5 h-2.5 fill-[#DFB660] text-[#DFB660]" />
               {item.rating.toFixed(1)}
@@ -341,7 +307,7 @@ export function DishCard({ item, index = 0, variant = 'card' }: DishCardProps) {
           </div>
 
           {/* Compact card body */}
-          <div className="flex flex-col flex-1 p-3">
+          <div className="flex flex-col flex-1 p-2.5">
             <button
               type="button"
               onClick={() => setActiveDishId(item.id)}

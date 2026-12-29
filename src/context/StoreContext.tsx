@@ -87,8 +87,6 @@ interface StoreContextValue {
   setDietaryFilter: (d: 'all' | DietaryType) => void;
   pureVegOnly: boolean;
   togglePureVeg: () => void;
-  showFavoritesOnly: boolean;
-  setShowFavoritesOnly: (show: boolean) => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   priceSort: 'featured' | 'price-asc' | 'price-desc';
@@ -128,10 +126,6 @@ interface StoreContextValue {
     total: number;
     amountForFreeDelivery: number;
   };
-
-  // Favorites
-  favorites: string[];
-  toggleFavorite: (itemId: string) => void;
 
   // Orders & Reservations
   orders: PlacedOrder[];
@@ -181,7 +175,6 @@ const STORAGE_KEYS = {
   colorMode: 'dt_color_mode_v1',
   profile: 'dt_profile_v1',
   cart: 'dt_cart_v1',
-  favorites: 'dt_favs_v1',
   orders: 'dt_orders_v1',
   reservations: 'dt_reservations_v1',
   coupon: 'dt_coupon_v1',
@@ -215,14 +208,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [activePage, setActivePage] = useState<ActivePage>('home');
   const [selectedCategory, setSelectedCategory] = useState<MenuCategoryId>('all');
   const [dietaryFilter, setDietaryFilter] = useState<'all' | DietaryType>('all');
-  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [priceSort, setPriceSort] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
 
   const [cart, setCart] = useState<CartItem[]>(() => readJson<CartItem[]>(STORAGE_KEYS.cart, []));
-  const [favorites, setFavorites] = useState<string[]>(() =>
-    readJson<string[]>(STORAGE_KEYS.favorites, ['chicken-lolly-pop-6pc', 'paneer-chilly'])
-  );
   const [orders, setOrders] = useState<PlacedOrder[]>(() =>
     readJson<PlacedOrder[]>(STORAGE_KEYS.orders, [])
   );
@@ -286,14 +275,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       /* ignore */
     }
   }, [cart]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favorites));
-    } catch {
-      /* ignore */
-    }
-  }, [favorites]);
 
   useEffect(() => {
     try {
@@ -533,21 +514,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const toggleFavorite = useCallback(
-    (itemId: string) => {
-      const exists = favorites.includes(itemId);
-      const item = MENU_ITEMS.find((m) => m.id === itemId);
-      setFavorites((prev) => (exists ? prev.filter((id) => id !== itemId) : [...prev, itemId]));
-      pushToast({
-        message: exists
-          ? `Removed ${item?.name || 'dish'} from favorites`
-          : `Saved ${item?.name || 'dish'} to favorites`,
-        tone: 'info',
-      });
-    },
-    [favorites, pushToast]
-  );
-
   const applyCoupon = useCallback(
     (rawCode: string) => {
       const normalized = rawCode.trim().toUpperCase();
@@ -668,8 +634,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setDietaryFilter,
     pureVegOnly,
     togglePureVeg,
-    showFavoritesOnly,
-    setShowFavoritesOnly,
     searchQuery,
     setSearchQuery,
     priceSort,
@@ -690,8 +654,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     applyCoupon,
     removeCoupon,
     totals,
-    favorites,
-    toggleFavorite,
     orders,
     placeOrder,
     advanceOrderStage,
